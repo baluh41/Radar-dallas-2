@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radar Dallas</title>
+<link rel="icon" href="icone.png">
+<link rel="apple-touch-icon" href="icone.png">
+<link rel="manifest" href="manifest.json">
 <style>
 :root{color-scheme:light dark;--bg:#f4f5f7;--card:#fff;--tx:#161a20;--ln:#dde1e7}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1216;--card:#191e25;--tx:#eef1f5;--ln:#2b323c}}
@@ -12,7 +15,8 @@ nav{display:flex;gap:6px;overflow-x:auto;padding:6px 0}
 button{flex:0 0 auto;font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:8px 12px}
 button.on{border:2px solid #3b82f6;font-weight:700}
 #times button{min-width:80px;font-size:12px}
-#times i{display:block;font-style:normal;font-size:22px}
+#times i{display:flex;align-items:center;justify-content:center;width:46px;height:46px;margin:0 auto 4px;border-radius:50%;font-style:normal;font-size:19px;overflow:hidden}
+#times img{width:100%;height:100%;object-fit:contain;background:#fff}
 article{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-top:8px}
 a{color:#3b82f6}
 small{opacity:.7}
@@ -21,9 +25,10 @@ small{opacity:.7}
 </style>
 </head>
 <body>
-<h2>Radar Dallas <small>v2</small></h2>
+<h2>Radar Dallas <small>v3</small></h2>
 <nav id="times"></nav>
 <nav id="secoes"></nav>
+<label><small>Trocar o ícone do time selecionado: <input id="foto" type="file" accept="image/*"></small></label>
 <p id="msg"></p>
 <div id="lista"></div>
 <script>
@@ -60,7 +65,7 @@ const marcar=(k,v)=>{novos[k]=false;try{localStorage.setItem('visto-'+k,v)}catch
 function barras(){
  const x=$('times').scrollLeft;
  $('times').textContent='';
- T.forEach((t,k)=>{const b=el('button','',$('times'),k===i?'on':'');el('i',t[1],b);el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
+ T.forEach((t,k)=>{const b=el('button','',$('times'),k===i?'on':'');const c=el('i','',b);c.style.background=['#003594','#00538c','#c0111f','#006847','#4d7c0f','#0b3d91','#6b21a8','#bf5700','#8a3b00','#b91c4b','#8c1d40','#0f766e'][k];let f=null;try{f=localStorage.getItem('icone-'+k)}catch(e){}if(f){el('img','',c).src=f}else c.textContent=t[1];el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
  $('times').scrollLeft=x;
  $('secoes').textContent='';
  for(const s in SEC){const b=el('button',SEC[s],$('secoes'),s===sec?'on':'');b.onclick=()=>{sec=s;abrir()}}
@@ -104,6 +109,14 @@ async function abrir(){
   extra();
  }catch(e){if(n!==vez)return;$('msg').textContent='Não foi possível buscar ('+e.message+').';extra()}
 }
+$('foto').onchange=()=>{
+ const arq=$('foto').files[0];if(!arq)return;const k=i,url=URL.createObjectURL(arq),g=new Image();
+ g.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;const m=128/Math.max(g.width,g.height);
+  c.getContext('2d').drawImage(g,(128-g.width*m)/2,(128-g.height*m)/2,g.width*m,g.height*m);
+  try{localStorage.setItem('icone-'+k,c.toDataURL())}catch(e){}
+  $('foto').value='';URL.revokeObjectURL(url);barras()};
+ g.src=url;
+};
 const at=el('button','Atualizar',document.body);document.body.insertBefore(at,$('msg'));at.onclick=abrir;
 abrir();
 T.forEach(async(t,k)=>{
