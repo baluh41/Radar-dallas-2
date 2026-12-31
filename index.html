@@ -25,7 +25,7 @@ small{opacity:.7}
 </style>
 </head>
 <body>
-<h2>Radar Dallas <small>v4</small></h2>
+<h2>Radar Dallas <small>v5</small></h2>
 <nav id="times"></nav>
 <nav id="secoes"></nav>
 <label><small>Trocar o ícone do time selecionado: <input id="foto" type="file" accept="image/*"></small></label>
@@ -65,7 +65,7 @@ const marcar=(k,v)=>{novos[k]=false;try{localStorage.setItem('visto-'+k,v)}catch
 function barras(){
  const x=$('times').scrollLeft;
  $('times').textContent='';
- T.forEach((t,k)=>{const b=el('button','',$('times'),k===i?'on':'');const c=el('i','',b);c.style.background=['#003594','#00538c','#c0111f','#006847','#4d7c0f','#0b3d91','#6b21a8','#bf5700','#8a3b00','#b91c4b','#8c1d40','#0f766e'][k];let f=null;try{f=localStorage.getItem('icone-'+k)}catch(e){}if(f){el('img','',c).src=f}else c.textContent=t[1];el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
+ T.forEach((t,k)=>{if([5,10,11].includes(k))return;const b=el('button','',$('times'),k===i?'on':'');const c=el('i','',b);c.style.background=['#003594','#00538c','#c0111f','#006847','#4d7c0f','#0b3d91','#6b21a8','#bf5700','#8a3b00','#b91c4b','#8c1d40','#0f766e'][k];let f=null;try{f=localStorage.getItem('icone-'+k)}catch(e){}if(f){el('img','',c).src=f}else c.textContent=t[1];el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
  $('times').scrollLeft=x;
  $('secoes').textContent='';
  for(const s in SEC){const b=el('button',SEC[s],$('secoes'),s===sec?'on':'');b.onclick=()=>{sec=s;abrir()}}
