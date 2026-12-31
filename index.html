@@ -26,7 +26,7 @@ small{opacity:.7}
 </style>
 </head>
 <body>
-<h2>Radar Dallas <small>v6</small></h2>
+<h2>Radar Dallas <small>v9</small></h2>
 <nav id="times"></nav>
 <nav id="secoes"></nav>
 <label><small>Trocar o ícone do time selecionado: <input id="foto" type="file" accept="image/*"></small></label>
@@ -36,20 +36,20 @@ small{opacity:.7}
 const T=[
 ['Cowboys','🤠','football/nfl','Dallas Cowboys'],['Mavericks','🐴','basketball/nba','Dallas Mavericks'],['Rangers','🧢','baseball/mlb','Texas Rangers'],['Stars','⭐','hockey/nhl','Dallas Stars'],['Wings','🪽','basketball/wnba','Dallas Wings'],
 ['Legends','🏅',null,'Texas Legends'],['Power','⚡',null,'Dallas Power BIG3'],['UT Football','🐂🏈','football/college-football','Texas Longhorns'],['UT Baseball','🐂⚾','baseball/college-baseball','Texas Longhorns'],
-['FC Dallas','🔴⚽','soccer/usa.1','FC Dallas'],['Trinity','👩⚽',null,'Dallas Trinity FC'],['Atlético','🔵⚽',null,'Atlético Dallas']];
+['FC Dallas','🔴⚽','soccer/usa.1','FC Dallas'],['Trinity','👩⚽',null,'Dallas Trinity FC'],['Atlético','🔵⚽',null,'Atlético Dallas'],['UT Basquete','🐂🏀','basketball/mens-college-basketball','Texas Longhorns']];
 const SEC={n:'📰 Notícias',j:'📅 Jogos e placares',l:'🩹 Lesionados'};
 let i=0,sec='n',vez=0;const ids={},novos={};
 const $=id=>document.getElementById(id);
 function el(tag,txt,pai,cls){const n=document.createElement(tag);n.textContent=txt;if(cls)n.className=cls;pai.appendChild(n);return n}
 function link(url,txt,pai){if(!/^https?:/.test(url||''))return;const a=el('a',txt,pai);a.href=url;a.target='_blank';a.rel='noopener'}
 const api=async u=>{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
-const IDS={0:6,1:6,2:13,3:9,4:3,7:251,8:126,9:185};
+const IDS={0:6,1:6,2:13,3:9,4:3,7:251,8:126,9:185,12:251};
 const idTime=async k=>ids[k]||IDS[k];
 const ymd=d=>new Date(d).toISOString().slice(0,10).replaceAll('-','');
 async function jogos(k){
  const liga=T[k][2],hoje=new Date();
  const meses=[-1,0,1].map(d=>{const m=new Date(hoje.getFullYear(),hoje.getMonth()+d,1);return ''+m.getFullYear()+String(m.getMonth()+1).padStart(2,'0')});
- const partes=await Promise.all(meses.map(m=>api(liga+'/scoreboard?limit=500'+(liga.endsWith('college-football')?'&groups=80':'')+'&dates='+m)));
+ const partes=await Promise.all(meses.map(m=>api(liga+'/scoreboard?limit=500'+(liga.endsWith('college-football')?'&groups=80':liga.endsWith('college-basketball')?'&groups=23':'')+'&dates='+m)));
  const meus=new Map();
  for(const e of partes.flatMap(p=>p.events||[])){
   const eu=e.competitions[0].competitors.find(c=>c.team.displayName===T[k][3]);
@@ -67,7 +67,7 @@ const marcar=(k,v)=>{novos[k]=false;try{localStorage.setItem('visto-'+k,v)}catch
 function barras(){
  const x=$('times').scrollLeft;
  $('times').textContent='';
- T.forEach((t,k)=>{if([5,10,11].includes(k))return;const b=el('button','',$('times'),k===i?'on':'');const c=el('i','',b);c.style.background=['#003594','#00538c','#c0111f','#006847','#4d7c0f','#0b3d91','#6b21a8','#bf5700','#8a3b00','#b91c4b','#8c1d40','#0f766e'][k];let f=null;try{f=localStorage.getItem('icone-'+k)}catch(e){}if(f){el('img','',c).src=f}else c.textContent=t[1];el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
+ [0,1,2,3,4,5,6,7,8,12,9,10,11].forEach(k=>{const t=T[k],b=el('button','',$('times'),k===i?'on':'');const c=el('i','',b);c.style.background=['#003594','#00538c','#c0111f','#006847','#4d7c0f','#0b3d91','#6b21a8','#bf5700','#8a3b00','#b91c4b','#8c1d40','#0f766e','#bf5700'][k];let f=null;try{f=localStorage.getItem('icone-'+k)}catch(e){}if(f){el('img','',c).src=f}else c.textContent=t[1];el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
  $('times').scrollLeft=x;
  $('secoes').textContent='';
  for(const s in SEC){const b=el('button',SEC[s],$('secoes'),s===sec?'on':'');b.onclick=()=>{sec=s;abrir()}}
