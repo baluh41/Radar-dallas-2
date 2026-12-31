@@ -25,7 +25,7 @@ small{opacity:.7}
 </style>
 </head>
 <body>
-<h2>Radar Dallas <small>v3</small></h2>
+<h2>Radar Dallas <small>v4</small></h2>
 <nav id="times"></nav>
 <nav id="secoes"></nav>
 <label><small>Trocar o ícone do time selecionado: <input id="foto" type="file" accept="image/*"></small></label>
@@ -87,7 +87,17 @@ async function abrir(){
  barras();$('lista').textContent='';$('msg').textContent='Buscando…';
  const extra=()=>{const p=el('p','',$('lista'));link('https://news.google.com/search?hl=pt-BR&gl=BR&ceid=BR:pt-419&q='+encodeURIComponent('"'+nome+'"'+(s==='l'?' injury':s==='j'?' score schedule':'')),'Ver mais no Google Notícias',p)};
  try{
-  if(!liga){$('msg').textContent='Sem dados automáticos para este time.';extra();return}
+  if(!liga){
+   if(s!=='n'){$('msg').textContent='Sem dados automáticos de jogos e lesionados para este time.';extra();return}
+   const rss='https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q='+encodeURIComponent('"'+nome.replace(' BIG3','')+'"'+(k===6?' BIG3':''));
+   const resp=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(rss));
+   const d=await resp.json();if(n!==vez)return;
+   if(d.status!=='ok')throw new Error('serviço de notícias indisponível');
+   const data=x=>new Date(x.pubDate.replace(' ','T')+'Z');
+   for(const x of d.items.sort((a,b)=>data(b)-data(a))){const a=el('article','',$('lista'));el('small',dia(data(x)),a);el('h3',x.title,a);link(x.link,'Abrir notícia',a)}
+   $('msg').textContent=d.items.length?'Atualizado às '+new Date().toLocaleTimeString('pt-BR'):'Nenhuma notícia encontrada.';
+   extra();return;
+  }
   if(s==='n'){
    const itens=await noticias(k);if(n!==vez)return;
    for(const x of itens){const a=el('article','',$('lista'));el('small',dia(x.published),a);el('h3',x.headline,a);el('p',x.description||'',a);link(x.links?.web?.href,'Abrir na ESPN',a)}
