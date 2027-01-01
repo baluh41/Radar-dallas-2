@@ -26,7 +26,7 @@ small{opacity:.7}
 </style>
 </head>
 <body>
-<h2>Radar Dallas <small>v15</small></h2>
+<h2>Radar Dallas <small>v16</small></h2>
 <nav id="times" translate="no"></nav>
 <nav id="secoes"></nav>
 <label><small>Trocar o ícone do time selecionado: <input id="foto" type="file" accept="image/*"></small></label>
@@ -38,7 +38,7 @@ const T=[
 ['Legends','🏅',null,'Texas Legends'],['Power','⚡',null,'Dallas Power BIG3'],['UT Football','🐂🏈','football/college-football','Texas Longhorns'],['UT Baseball','🐂⚾','baseball/college-baseball','Texas Longhorns'],
 ['FC Dallas','🔴⚽','soccer/usa.1','FC Dallas'],['Trinity','👩⚽',null,'Dallas Trinity FC'],['Atlético','🔵⚽',null,'Atlético Dallas'],['UT Basquete','🐂🏀','basketball/mens-college-basketball','Texas Longhorns'],
 ['Express','⚾','milb','Round Rock Express'],['RoughRiders','⚾','milb','Frisco RoughRiders'],['Spartanburgers','⚾','milb','Hub City Spartanburgers'],['Crawdads','⚾','milb','Hickory Crawdads']];
-const APELIDOS=['Rangers','Mavericks','Mavs','Legends','Cowboys','Stars','Wings','Power','Longhorns','Express','RoughRiders','Spartanburgers','Crawdads','FC Dallas','Trinity','Dallas','Texas'];
+const APELIDOS=['Rangers','Mavericks','Mavs','Legends','Cowboys','Stars','Wings','Power','Longhorns','Express','RoughRiders','Spartanburgers','Crawdads'];
 const SEC={n:'📰 Notícias',j:'📅 Jogos e placares',h:'🎬 Highlights',l:'🩹 Lesionados'};
 let i=2,sec='n',vez=0;const ids={},novos={};
 const $=id=>document.getElementById(id);
@@ -92,7 +92,7 @@ const marcar=(k,v)=>{novos[k]=false;try{localStorage.setItem('visto-'+k,v)}catch
 function barras(){
  const x=$('times').scrollLeft;
  $('times').textContent='';
- [2,13,14,15,16,1,5,0,3,4,6,7,8,12].forEach(k=>{const t=T[k],b=el('button','',$('times'),k===i?'on':'');const c=el('i','',b);c.style.background=['#003594','#00538c','#c0111f','#006847','#4d7c0f','#0b3d91','#6b21a8','#bf5700','#8a3b00','#b91c4b','#8c1d40','#0f766e','#bf5700','#7a1020','#0b3d91','#1f5f3f','#9a1b1e'][k];let f=null;try{f=localStorage.getItem('icone-'+k)}catch(e){}if(f){el('img','',c).src=f}else c.textContent=t[1];el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
+ [2,13,14,15,16,8,12,1,5,3,0,4,6].forEach(k=>{const t=T[k],b=el('button','',$('times'),k===i?'on':'');const c=el('i','',b);c.style.background=['#003594','#00538c','#c0111f','#006847','#4d7c0f','#0b3d91','#6b21a8','#bf5700','#8a3b00','#b91c4b','#8c1d40','#0f766e','#bf5700','#7a1020','#0b3d91','#1f5f3f','#9a1b1e'][k];let f=null;try{f=localStorage.getItem('icone-'+k)}catch(e){}if(f){el('img','',c).src=f}else c.textContent=t[1];el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
  $('times').scrollLeft=x;
  $('secoes').textContent='';
  for(const s in SEC){const b=el('button',SEC[s],$('secoes'),s===sec?'on':'');b.onclick=()=>{sec=s;abrir()}}
@@ -112,17 +112,37 @@ function jogo(e){
 }
 const BLOGS={0:['Blogging The Boys','bloggingtheboys.com'],1:['Mavs Moneyball','mavsmoneyball.com'],2:['Lone Star Ball','lonestarball.com'],3:['Defending Big D','defendingbigd.com'],7:['Burnt Orange Nation','burntorangenation.com'],8:['Burnt Orange Nation','burntorangenation.com'],12:['Burnt Orange Nation','burntorangenation.com']};
 async function rss(url){
- const d=await(await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url))).json();
- if(d.status!=='ok')throw new Error('fonte indisponível');
- return d.items.map(x=>({r:new DOMParser().parseFromString(x.description||x.content||'','text/html').body.textContent.trim(),t:x.title,d:new Date(x.pubDate.replace(' ','T')+'Z'),u:x.link}));
+ const pega=u=>fetch(u,{signal:AbortSignal.timeout(12000)});
+ const limpa=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent.trim();
+ try{
+  const d=await(await pega('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url))).json();
+  if(d.status!=='ok'||!d.items.length)throw 0;
+  return d.items.map(x=>({r:limpa(x.description||x.content),t:x.title,d:new Date(x.pubDate.replace(' ','T')+'Z'),u:x.link}));
+ }catch(e){
+  const resp=await pega('https://api.allorigins.win/raw?url='+encodeURIComponent(url));
+  if(!resp.ok)throw new Error('fonte indisponível');
+  const xml=new DOMParser().parseFromString(await resp.text(),'text/xml');
+  if(!xml.querySelector('channel'))throw new Error('fonte indisponível');
+  return [...xml.querySelectorAll('item')].map(i=>{const v=t=>i.querySelector(t)?.textContent||'';return {r:limpa(v('description')),t:v('title'),d:new Date(v('pubDate')),u:v('link')}});
+ }
+}
+async function movimentos(k){
+ const base='https://statsapi.mlb.com/api/v1/',nivel={13:11,14:12,15:13,16:14}[k];
+ const pega=async u=>{const x=await fetch(base+u,{cache:'no-store'});if(!x.ok)throw new Error(x.status);return x.json()};
+ const time=(await pega('teams?sportId='+nivel)).teams.find(t=>t.name===T[k][3]);
+ if(!time)throw new Error('time não encontrado');
+ const iso=d=>d.toISOString().slice(0,10);
+ const d=await pega('transactions?teamId='+time.id+'&startDate='+iso(new Date(Date.now()-180*864e5))+'&endDate='+iso(new Date()));
+ return (d.transactions||[]).filter(x=>x.description).map(x=>({r:'',t:x.description,d:new Date((x.date||x.effectiveDate)+'T12:00:00'),f:'MLB (movimentação oficial)'}));
 }
 async function feed(k,n){
  const [,,liga,nome]=T[k];
  const termo='"'+nome.replace(' BIG3','')+'"'+({6:' BIG3',7:' football',8:' baseball',12:' basketball'}[k]||'');
  const fontes=[rss('https://www.bing.com/news/search?format=rss&q='+encodeURIComponent(termo)).then(a=>a.map(x=>({...x,f:'Bing Notícias'})))
-  .catch(()=>rss('https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q='+encodeURIComponent(termo+' when:14d')).then(a=>a.map(x=>({...x,r:'',f:'Google Notícias'}))))];
+  .catch(()=>rss('https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q='+encodeURIComponent(termo)).then(a=>a.map(x=>({...x,r:'',f:'Google Notícias'}))))];
+ if(liga==='milb')fontes.push(movimentos(k));
  if(BLOGS[k])fontes.push(rss('https://www.'+BLOGS[k][1]+'/rss/index.xml').then(a=>a.map(x=>({...x,f:BLOGS[k][0]}))));
- if(liga&&liga!=='milb')fontes.push(noticias(k).then(a=>{if(a[0])marcar(k,a[0].published);return a.map(x=>{(x.categories||[]).forEach(c=>{if(c.type==='athlete'||c.type==='team')guardar(c.description)});return x}).map(x=>({r:x.description||'',t:x.headline,d:new Date(x.published),u:x.links?.web?.href,f:'ESPN'}))}));
+ if(liga&&liga!=='milb')fontes.push(noticias(k).then(a=>{if(a[0])marcar(k,a[0].published);return a.map(x=>{(x.categories||[]).forEach(c=>{if(c.type==='team')guardar(c.description)});return x}).map(x=>({r:x.description||'',t:x.headline,d:new Date(x.published),u:x.links?.web?.href,f:'ESPN'}))}));
  const r=await Promise.allSettled(fontes);if(n!==vez)return;
  const vistos=new Set();
  const itens=r.flatMap(x=>x.value||[]).filter(x=>!vistos.has(x.t)&&vistos.add(x.t)).sort((a,b)=>b.d-a.d).slice(0,40);
@@ -202,7 +222,7 @@ async function abrir(){
   }else{
    const d=await api(liga+'/injuries');if(n!==vez)return;
    const t=(d.injuries||[]).find(x=>x.displayName===nome);
-   for(const x of (t?.injuries||[]).map(y=>{guardar(y.athlete.displayName);guardar(y.athlete.lastName);return y}).sort((a,b)=>new Date(b.date)-new Date(a.date))){const a=el('article','',$('lista'));el('b',x.athlete.displayName+' · '+x.status,a);el('p',x.shortComment||'',a);el('small',x.date?dia(x.date):'',a)}
+   for(const x of (t?.injuries||[]).sort((a,b)=>new Date(b.date)-new Date(a.date))){const a=el('article','',$('lista'));el('b',x.athlete.displayName+' · '+x.status,a);el('p',x.shortComment||'',a);el('small',x.date?dia(x.date):'',a)}
   }
   $('msg').textContent=$('lista').children.length?'Atualizado às '+new Date().toLocaleTimeString('pt-BR'):'Nenhum dado disponível.';
   extra();
