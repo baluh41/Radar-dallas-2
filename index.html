@@ -26,7 +26,7 @@ small{opacity:.7}
 </style>
 </head>
 <body>
-<h2>Radar Dallas <small>v12</small></h2>
+<h2>Radar Dallas <small>v13</small></h2>
 <nav id="times"></nav>
 <nav id="secoes"></nav>
 <label><small>Trocar o ícone do time selecionado: <input id="foto" type="file" accept="image/*"></small></label>
@@ -128,6 +128,28 @@ function fontesVideo(k,q,pai){
  const e=encodeURIComponent(q),d=el('div','',pai);
  for(const [u,t] of [['https://www.youtube.com/results?search_query='+e,'▶️ YouTube'],['https://www.google.com/search?tbm=vid&q='+encodeURIComponent(q+' site:'+SITES[k]),'Site oficial'],['https://x.com/search?f=video&q='+e,'X'],['https://www.instagram.com/explore/search/keyword/?q='+e,'Instagram']]){link(u,t,d);el('span',' · ',d)}
 }
+async function detalhes(liga,id,pai,bt){
+ bt.disabled=true;bt.textContent='Carregando…';
+ try{
+  const d=await api(liga+'/summary?event='+id);
+  let v=0;
+  for(const x of d.videos||[]){
+   const src=x.links?.source?.href||x.links?.source?.HD?.href;
+   if(!/^https:.*\.mp4/.test(src||'')||v>=10)continue;
+   v++;el('p',x.headline||'Vídeo',pai);
+   const m=el('video','',pai);m.controls=true;m.playsInline=true;m.preload='none';m.style.width='100%';m.poster=x.thumbnail||'';m.src=src;
+  }
+  if(!v)el('p','A fonte não tem vídeo desta partida para tocar aqui. Use os links acima.',pai);
+  if(!liga.startsWith('basketball')){
+   const jogadas=d.scoringPlays||(d.keyEvents||d.plays||[]).filter(x=>x.scoringPlay);
+   if(jogadas.length){
+    el('h4',liga.startsWith('baseball')?'Corridas e home runs':liga.startsWith('football')?'Touchdowns e pontuações':'Gols',pai);
+    for(const x of jogadas.slice(0,40))el('p',[x.period?.displayValue||(x.period?.number?x.period.number+'º período':''),x.clock?.displayValue,x.text||x.type?.text].filter(Boolean).join(' · '),pai);
+   }
+  }
+  bt.remove();
+ }catch(x){bt.disabled=false;bt.textContent='Falhou. Tocar para tentar de novo'}
+}
 async function lances(k,n){
  const [,,liga,nome]=T[k];
  const time=nome.replace(' BIG3','')+({6:' BIG3',7:' football',8:' baseball',12:' basketball'}[k]||'');
@@ -144,6 +166,8 @@ async function lances(k,n){
   el('h3',nomeDe(fora)+' '+pts(fora)+' x '+pts(casa)+' '+nomeDe(casa),a);
   const data=new Date(e.date).toLocaleDateString('en-US',{timeZone:'America/Chicago',month:'long',day:'numeric',year:'numeric'});
   fontesVideo(k,nomeDe(fora)+' vs '+nomeDe(casa)+(k===7?' football':k===8?' baseball':k===12?' basketball':'')+' highlights '+data,a);
+  const bt=el('button','🎬 Ver vídeos e lances aqui',a);
+  bt.onclick=()=>detalhes(liga,e.id,a,bt);
  }
  $('msg').textContent=ev.length?'Escolha onde assistir cada partida.':'Sem partidas recentes na fonte. Use o link abaixo.';
 }
