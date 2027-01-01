@@ -26,8 +26,8 @@ small{opacity:.7}
 </style>
 </head>
 <body>
-<h2>Radar Dallas <small>v14</small></h2>
-<nav id="times"></nav>
+<h2>Radar Dallas <small>v15</small></h2>
+<nav id="times" translate="no"></nav>
 <nav id="secoes"></nav>
 <label><small>Trocar o ícone do time selecionado: <input id="foto" type="file" accept="image/*"></small></label>
 <p id="msg"></p>
@@ -37,11 +37,19 @@ const T=[
 ['Cowboys','🤠','football/nfl','Dallas Cowboys'],['Mavericks','🐴','basketball/nba','Dallas Mavericks'],['Rangers','🧢','baseball/mlb','Texas Rangers'],['Stars','⭐','hockey/nhl','Dallas Stars'],['Wings','🪽','basketball/wnba','Dallas Wings'],
 ['Legends','🏅',null,'Texas Legends'],['Power','⚡',null,'Dallas Power BIG3'],['UT Football','🐂🏈','football/college-football','Texas Longhorns'],['UT Baseball','🐂⚾','baseball/college-baseball','Texas Longhorns'],
 ['FC Dallas','🔴⚽','soccer/usa.1','FC Dallas'],['Trinity','👩⚽',null,'Dallas Trinity FC'],['Atlético','🔵⚽',null,'Atlético Dallas'],['UT Basquete','🐂🏀','basketball/mens-college-basketball','Texas Longhorns'],
-['Express AAA','⚾','milb','Round Rock Express'],['RoughRiders AA','⚾','milb','Frisco RoughRiders'],['Spartanburgers A+','⚾','milb','Hub City Spartanburgers'],['Crawdads A','⚾','milb','Hickory Crawdads']];
+['Express','⚾','milb','Round Rock Express'],['RoughRiders','⚾','milb','Frisco RoughRiders'],['Spartanburgers','⚾','milb','Hub City Spartanburgers'],['Crawdads','⚾','milb','Hickory Crawdads']];
+const APELIDOS=['Rangers','Mavericks','Mavs','Legends','Cowboys','Stars','Wings','Power','Longhorns','Express','RoughRiders','Spartanburgers','Crawdads','FC Dallas','Trinity','Dallas','Texas'];
 const SEC={n:'📰 Notícias',j:'📅 Jogos e placares',h:'🎬 Highlights',l:'🩹 Lesionados'};
-let i=1,sec='n',vez=0;const ids={},novos={};
+let i=2,sec='n',vez=0;const ids={},novos={};
 const $=id=>document.getElementById(id);
-function el(tag,txt,pai,cls){const n=document.createElement(tag);n.textContent=txt;if(cls)n.className=cls;pai.appendChild(n);return n}
+const NOMES=new Set();
+function guardar(x){if(x&&x.length>2)NOMES.add(x)}
+function proteger(n,txt){
+ const lista=[...NOMES].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ const partes=lista.length?String(txt).split(new RegExp('(?<![A-Za-z])('+lista.join('|')+')(?![A-Za-z])')):[String(txt)];
+ partes.forEach((t,j)=>{if(j%2){const m=document.createElement('span');m.translate=false;m.className='notranslate';m.textContent=t;n.appendChild(m)}else if(t)n.appendChild(document.createTextNode(t))});
+}
+function el(tag,txt,pai,cls){const n=document.createElement(tag);proteger(n,txt);if(cls)n.className=cls;pai.appendChild(n);return n}
 function link(url,txt,pai){if(!/^https?:/.test(url||''))return;const a=el('a',txt,pai);a.href=url;a.target='_blank';a.rel='noopener'}
 const api=async u=>{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/'+u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
 const IDS={0:6,1:6,2:13,3:9,4:3,7:251,8:126,9:185,12:251};
@@ -84,7 +92,7 @@ const marcar=(k,v)=>{novos[k]=false;try{localStorage.setItem('visto-'+k,v)}catch
 function barras(){
  const x=$('times').scrollLeft;
  $('times').textContent='';
- [1,5,0,2,13,14,15,16,3,4,6,7,8,12].forEach(k=>{const t=T[k],b=el('button','',$('times'),k===i?'on':'');const c=el('i','',b);c.style.background=['#003594','#00538c','#c0111f','#006847','#4d7c0f','#0b3d91','#6b21a8','#bf5700','#8a3b00','#b91c4b','#8c1d40','#0f766e','#bf5700','#7a1020','#0b3d91','#1f5f3f','#9a1b1e'][k];let f=null;try{f=localStorage.getItem('icone-'+k)}catch(e){}if(f){el('img','',c).src=f}else c.textContent=t[1];el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
+ [2,13,14,15,16,1,5,0,3,4,6,7,8,12].forEach(k=>{const t=T[k],b=el('button','',$('times'),k===i?'on':'');const c=el('i','',b);c.style.background=['#003594','#00538c','#c0111f','#006847','#4d7c0f','#0b3d91','#6b21a8','#bf5700','#8a3b00','#b91c4b','#8c1d40','#0f766e','#bf5700','#7a1020','#0b3d91','#1f5f3f','#9a1b1e'][k];let f=null;try{f=localStorage.getItem('icone-'+k)}catch(e){}if(f){el('img','',c).src=f}else c.textContent=t[1];el('span',t[0]+(novos[k]?' 🔴':''),b);b.onclick=()=>{i=k;abrir()}});
  $('times').scrollLeft=x;
  $('secoes').textContent='';
  for(const s in SEC){const b=el('button',SEC[s],$('secoes'),s===sec?'on':'');b.onclick=()=>{sec=s;abrir()}}
@@ -96,7 +104,7 @@ function jogo(e){
  for(const h of ['away','home']){
   const t=c.competitors.find(x=>x.homeAway===h);
   const l=el('div','',a,'l'+(!fim||t.winner?' v':''));
-  el('span',(h==='home'?'@ ':'')+(t.team.shortDisplayName||t.team.displayName),l);
+  el('span',(h==='home'?'@ ':'')+(t.team.shortDisplayName||t.team.displayName),l).translate=false;
   el('span',fim||vivo?String(t.score?.displayValue??t.score??''):'',l);
  }
  const meu=c.competitors.find(x=>String(x.team.id)===String(ids[i]));
@@ -114,7 +122,7 @@ async function feed(k,n){
  const fontes=[rss('https://www.bing.com/news/search?format=rss&q='+encodeURIComponent(termo)).then(a=>a.map(x=>({...x,f:'Bing Notícias'})))
   .catch(()=>rss('https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q='+encodeURIComponent(termo+' when:14d')).then(a=>a.map(x=>({...x,r:'',f:'Google Notícias'}))))];
  if(BLOGS[k])fontes.push(rss('https://www.'+BLOGS[k][1]+'/rss/index.xml').then(a=>a.map(x=>({...x,f:BLOGS[k][0]}))));
- if(liga&&liga!=='milb')fontes.push(noticias(k).then(a=>{if(a[0])marcar(k,a[0].published);return a.map(x=>({r:x.description||'',t:x.headline,d:new Date(x.published),u:x.links?.web?.href,f:'ESPN'}))}));
+ if(liga&&liga!=='milb')fontes.push(noticias(k).then(a=>{if(a[0])marcar(k,a[0].published);return a.map(x=>{(x.categories||[]).forEach(c=>{if(c.type==='athlete'||c.type==='team')guardar(c.description)});return x}).map(x=>({r:x.description||'',t:x.headline,d:new Date(x.published),u:x.links?.web?.href,f:'ESPN'}))}));
  const r=await Promise.allSettled(fontes);if(n!==vez)return;
  const vistos=new Set();
  const itens=r.flatMap(x=>x.value||[]).filter(x=>!vistos.has(x.t)&&vistos.add(x.t)).sort((a,b)=>b.d-a.d).slice(0,40);
@@ -163,13 +171,14 @@ async function lances(k,n){
   const c=e.competitions[0].competitors,fora=c.find(x=>x.homeAway==='away'),casa=c.find(x=>x.homeAway==='home');
   const nomeDe=t=>t.team.displayName,pts=t=>t.score?.displayValue??t.score??'';
   const a=el('article','',$('lista'));el('small',dia(e.date),a);
-  el('h3',nomeDe(fora)+' '+pts(fora)+' x '+pts(casa)+' '+nomeDe(casa),a);
+  el('h3',nomeDe(fora)+' '+pts(fora)+' x '+pts(casa)+' '+nomeDe(casa),a).translate=false;
   const data=new Date(e.date).toLocaleDateString('en-US',{timeZone:'America/Chicago',month:'long',day:'numeric',year:'numeric'});
   fontesVideo(k,nomeDe(fora)+' vs '+nomeDe(casa)+(k===7?' football':k===8?' baseball':k===12?' basketball':'')+' highlights '+data,a);
   if(liga!=='milb'){const bt=el('button','🎬 Ver vídeos e lances aqui',a);bt.onclick=()=>detalhes(liga,e.id,a,bt)}
  }
  $('msg').textContent=ev.length?'Escolha onde assistir cada partida.':'Sem partidas recentes na fonte. Use o link abaixo.';
 }
+[...APELIDOS,...T.map(t=>t[3])].forEach(x=>NOMES.add(x));
 async function abrir(){
  clearTimeout(window.relogio);
  const n=++vez,k=i,s=sec,[,,liga,nome]=T[k];
@@ -193,7 +202,7 @@ async function abrir(){
   }else{
    const d=await api(liga+'/injuries');if(n!==vez)return;
    const t=(d.injuries||[]).find(x=>x.displayName===nome);
-   for(const x of (t?.injuries||[]).sort((a,b)=>new Date(b.date)-new Date(a.date))){const a=el('article','',$('lista'));el('b',x.athlete.displayName+' · '+x.status,a);el('p',x.shortComment||'',a);el('small',x.date?dia(x.date):'',a)}
+   for(const x of (t?.injuries||[]).map(y=>{guardar(y.athlete.displayName);guardar(y.athlete.lastName);return y}).sort((a,b)=>new Date(b.date)-new Date(a.date))){const a=el('article','',$('lista'));el('b',x.athlete.displayName+' · '+x.status,a);el('p',x.shortComment||'',a);el('small',x.date?dia(x.date):'',a)}
   }
   $('msg').textContent=$('lista').children.length?'Atualizado às '+new Date().toLocaleTimeString('pt-BR'):'Nenhum dado disponível.';
   extra();
@@ -210,7 +219,7 @@ $('foto').onchange=()=>{
 const at=el('button','Atualizar',document.body);document.body.insertBefore(at,$('msg'));at.onclick=abrir;
 abrir();
 T.forEach(async(t,k)=>{
- if(!t[2]||t[2]==='milb'||k===1)return;
+ if(!t[2]||t[2]==='milb'||k===2)return;
  try{const a=await noticias(k),v=lido(k);if(v&&a[0]&&a[0].published>v){novos[k]=true;barras()}}catch(e){}
 });
 </script>
